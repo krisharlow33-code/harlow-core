@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HarlowAI // Approval Queue</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #238636;
+      --red: #da3633;
+      --amber: #d29922;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 14px 64px;
+      line-height: 1.55;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
+    .signal-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .signal-bar input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    .signal-bar input:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+    .btn-approve { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-reject { background: transparent; border-color: var(--red); color: #ff7b72; }
+    .btn-refine { background: transparent; border-color: var(--amber); color: #e3b341; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .effort { color: var(--muted); }
+    .title { font-size: 1.15rem; font-weight: 700; margin: 0 0 10px; line-height: 1.35; }
+    .rationale { color: #d0d7de; font-size: 0.95rem; margin-bottom: 16px; }
+    .plan-box {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .plan-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .step-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #e6edf3;
+      font-size: 0.92rem;
+    }
+    .step-list li {
+      margin-bottom: 8px;
+    }
+    .step-list li:last-child {
+      margin-bottom: 0;
+    }
+    .first-step {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #21262d;
+      font-size: 0.88rem;
+      color: #79c0ff;
+    }
+    .fallback-text {
+      font-size: 0.9rem;
+      color: #c9d1d9;
+      white-space: pre-wrap;
+    }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .memory-box {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .memory-item {
+      font-size: 0.86rem;
+      color: var(--muted);
+      padding: 10px 0;
+      border-bottom: 1px solid #21262d;
+      line-height: 1.5;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1f6feb;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>HarlowAI // Approval Queue</h1>
+        <div class="subtitle" id="statusText">Loading...</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="resetSecret()">Change Key</button>
+        <button class="btn" onclick="loadDashboard()">Refresh</button>
+      </div>
+    </header>
+
+    <div class="signal-bar">
+      <input type="text" id="signalInput" placeholder="Drop a quick thought, frustration, or idea for tonight's run..." onkeydown="if(event.key==='Enter') sendSignal()" />
+      <button class="btn btn-primary" onclick="sendSignal()">Feed Brain</button>
+    </div>
+
+    <div id="queuedSignalsBox" style="margin-bottom:20px; display:none;">
+      <div style="font-size:0.76rem; font-weight:700; color:var(--muted); margin-bottom:6px;">QUEUED FOR TONIGHT'S 3:00 AM RUN:</div>
+      <div id="queuedSignalsList"></div>
+    </div>
+
+    <div id="queueList"></div>
+
+    <div class="memory-box">
+      <h2 style="font-size:1rem; margin:0 0 10px;">Recent Agent Memory</h2>
+      <div id="memoryList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const GET_URL = "https://us-central1-harlowai.cloudfunctions.net/getDashboardData";
+    const ACTION_URL = "https://us-central1-harlowai.cloudfunctions.net/handleApprovalAction";
+    const SIGNAL_URL = "https://us-central1-harlowai.cloudfunctions.net/dropSignal";
+
+    function getSecret() {
+      let key = localStorage.getItem("harlow_secret");
+      if (!key) {
+        key = prompt("Enter your HarlowAI Sync Secret:");
+        if (key) localStorage.setItem("harlow_secret", key.trim());
+      }
+      return key;
+    }
+
+    function resetSecret() {
+      localStorage.removeItem("harlow_secret");
+      loadDashboard();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3000);
+    }
+
+    async function sendSignal() {
+      const input = document.getElementById("signalInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const secret = getSecret();
+      input.value = "";
+      showToast("Saving note...");
+
+      try {
+        await fetch(SIGNAL_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-harlow-secret": secret
+          },
+          body: JSON.stringify({ text })
+        });
+        showToast("Added for tonight's run!");
+        loadDashboard();
+      } catch (err) {
+        showToast("Error: " + err.message);
+      }
+    }
+
+    async function loadDashboard() {
+      const secret = getSecret();
+      if (!secret) return;
+      document.getElementById("statusText").textContent = "Syncing...";
+
+      try {
+        const res = await fetch(GET_URL, { headers: { "x-harlow-secret": secret } });
+        if (res.status === 401) {
+          localStorage.removeItem("harlow_secret");
+          document.getElementById("statusText").textContent = "Invalid secret key. Click Change Key.";
+          return;
+        }
+        const data = await res.json();
+        renderQueue(data.proposals || []);
+        renderMemories(data.memories || []);
+        renderSignals(data.pendingSignals || []);
+        document.getElementById("statusText").textContent =
+          `${(data.proposals || []).length} proposal(s) waiting for your call`;
+      } catch (err) {
+        document.getElementById("statusText").textContent = "Error loading queue: " + err.message;
+      }
+    }
+
+    function renderSignals(signals) {
+      const box = document.getElementById("queuedSignalsBox");
+      const list = document.getElementById("queuedSignalsList");
+      if (!signals.length) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      list.innerHTML = signals.map(s => `<div class="memory-item" style="color:#c9d1d9;">• ${s}</div>`).join("");
+    }
+
+    function renderPlan(p) {
+      if (Array.isArray(p.steps) && p.steps.length) {
+        const bullets = p.steps.map(s => `<li>${s}</li>`).join("");
+        const firstStepHtml = p.first_step
+          ? `<div class="first-step"><strong>First 5-min step:</strong> ${p.first_step}</div>`
+          : "";
+        return `
+          <div class="plan-box">
+            <div class="plan-label">The Plan</div>
+            <ul class="step-list">${bullets}</ul>
+            ${firstStepHtml}
+          </div>
+        `;
+      }
+      // Fallback formatting for older cards still in queue
+      const cleaned = (p.draft_execution || "")
+        .replace(/\((\d+)\)\s*/g, "\n• ")
+        .trim();
+      return `
+        <div class="plan-box">
+          <div class="plan-label">The Plan</div>
+          <div class="fallback-text">${cleaned}</div>
+        </div>
+      `;
+    }
+
+    function renderQueue(proposals) {
+      const container = document.getElementById("queueList");
+      if (!proposals.length) {
+        container.innerHTML = `<div class="card"><div class="rationale" style="margin:0;">All caught up. Next run is at 3:00 AM CST.</div></div>`;
+        return;
+      }
+      container.innerHTML = proposals.map(p => `
+        <div class="card" id="card-${p.id}">
+          <div class="meta">
+            <span>${p.lane || "Idea"}</span>
+            <span class="effort">Effort: ${p.effort_level || "Medium"}</span>
+          </div>
+          <div class="title">${p.title}</div>
+          <div class="rationale">${p.rationale}</div>
+          ${renderPlan(p)}
+          <div class="actions">
+            <button class="btn btn-approve" onclick="submitAction('${p.id}', 'approved')">Approve</button>
+            <button class="btn btn-refine" onclick="submitRefine('${p.id}')">Refine</button>
+            <button class="btn btn-reject" onclick="submitAction('${p.id}', 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderMemories(memories) {
+      const container = document.getElementById("memoryList");
+      container.innerHTML = memories.map(m => `<div class="memory-item">• ${m.note}</div>`).join("");
+    }
+
+    async function submitRefine(id) {
+      const note = prompt("What would you tweak about this idea?");
+      if (!note) return;
+      await submitAction(id, "refined", note);
+    }
+
+    async function submitAction(id, action, note = "") {
+      const secret = getSecret();
+      const card = document.getElementById("card-" + id);
+      if (card) card.style.opacity = "0.5";
+      showToast(`Saving ${action}...`);
+
+      try {
+        await fetch(ACTION_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-harlow-secret": secret
+          },
+          body: JSON.stringify({ id, action, note })
+        });
+        showToast(`Marked ${action.toUpperCase()}!`);
+        loadDashboard();
+      } catch (err) {
+        if (card) card.style.opacity = "1";
+        showToast("Error: " + err.message);
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

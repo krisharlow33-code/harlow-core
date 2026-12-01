@@ -3,7 +3,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { GoogleGenAI, Type, Schema, ThinkingLevel } from "@google/genai";
 
 initializeApp();
 const db = getFirestore("harlowai");
@@ -243,7 +243,7 @@ YOUR MISSION TONIGHT:
       systemInstruction: systemPrompt,
       responseMimeType: "application/json",
       responseSchema: overnightSchema,
-      thinkingConfig: { thinkingLevel: "high" },
+      thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
       temperature: 0.8,
     }
   });

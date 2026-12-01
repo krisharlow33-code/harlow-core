@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HarlowAI // Approval Queue</title>
+  <title>HarlowAI // Morning Briefing</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -37,12 +37,9 @@
       gap: 10px;
     }
     h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+    h2 { font-size: 1.05rem; margin: 26px 0 12px; color: #f0f6fc; }
     .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
-    .signal-bar {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 22px;
-    }
+    .signal-bar { display: flex; gap: 8px; margin-bottom: 22px; }
     .signal-bar input {
       flex: 1;
       background: var(--card);
@@ -62,6 +59,8 @@
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
     }
     .btn:hover { border-color: var(--accent); }
     .btn-primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
@@ -73,8 +72,9 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 20px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
+    .built-card { border-left: 4px solid #3fb950; }
     .meta {
       display: flex;
       justify-content: space-between;
@@ -85,9 +85,8 @@
       color: var(--accent);
       margin-bottom: 8px;
     }
-    .effort { color: var(--muted); }
-    .title { font-size: 1.15rem; font-weight: 700; margin: 0 0 10px; line-height: 1.35; }
-    .rationale { color: #d0d7de; font-size: 0.95rem; margin-bottom: 16px; }
+    .title { font-size: 1.12rem; font-weight: 700; margin: 0 0 10px; line-height: 1.35; }
+    .rationale { color: #d0d7de; font-size: 0.94rem; margin-bottom: 14px; }
     .plan-box {
       background: #0d1117;
       border: 1px solid var(--border);
@@ -95,26 +94,8 @@
       padding: 14px 16px;
       margin-bottom: 16px;
     }
-    .plan-label {
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .step-list {
-      margin: 0;
-      padding-left: 18px;
-      color: #e6edf3;
-      font-size: 0.92rem;
-    }
-    .step-list li {
-      margin-bottom: 8px;
-    }
-    .step-list li:last-child {
-      margin-bottom: 0;
-    }
+    .step-list { margin: 0; padding-left: 18px; color: #e6edf3; font-size: 0.92rem; }
+    .step-list li { margin-bottom: 8px; }
     .first-step {
       margin-top: 12px;
       padding-top: 10px;
@@ -122,17 +103,7 @@
       font-size: 0.88rem;
       color: #79c0ff;
     }
-    .fallback-text {
-      font-size: 0.9rem;
-      color: #c9d1d9;
-      white-space: pre-wrap;
-    }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .memory-box {
-      margin-top: 32px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
-    }
     .memory-item {
       font-size: 0.86rem;
       color: var(--muted);
@@ -157,7 +128,7 @@
   <div class="container">
     <header>
       <div>
-        <h1>HarlowAI // Approval Queue</h1>
+        <h1>HarlowAI // Morning Briefing</h1>
         <div class="subtitle" id="statusText">Loading...</div>
       </div>
       <div style="display:flex; gap:8px;">
@@ -167,21 +138,23 @@
     </header>
 
     <div class="signal-bar">
-      <input type="text" id="signalInput" placeholder="Drop a quick thought, frustration, or idea for tonight's run..." onkeydown="if(event.key==='Enter') sendSignal()" />
+      <input type="text" id="signalInput" placeholder="Drop a thought, frustration, or idea for tonight's 3 AM build..." onkeydown="if(event.key==='Enter') sendSignal()" />
       <button class="btn btn-primary" onclick="sendSignal()">Feed Brain</button>
     </div>
 
     <div id="queuedSignalsBox" style="margin-bottom:20px; display:none;">
-      <div style="font-size:0.76rem; font-weight:700; color:var(--muted); margin-bottom:6px;">QUEUED FOR TONIGHT'S 3:00 AM RUN:</div>
+      <div style="font-size:0.76rem; font-weight:700; color:var(--muted); margin-bottom:6px;">QUEUED FOR TONIGHT'S 3:00 AM BUILD:</div>
       <div id="queuedSignalsList"></div>
     </div>
 
+    <h2>Built Overnight (Live Links to Review)</h2>
+    <div id="builtList"></div>
+
+    <h2>Decisions Needed Before I Proceed</h2>
     <div id="queueList"></div>
 
-    <div class="memory-box">
-      <h2 style="font-size:1rem; margin:0 0 10px;">Recent Agent Memory</h2>
-      <div id="memoryList"></div>
-    </div>
+    <h2>Recent Agent Memory</h2>
+    <div id="memoryList"></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -223,13 +196,10 @@
       try {
         await fetch(SIGNAL_URL, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-harlow-secret": secret
-          },
+          headers: { "Content-Type": "application/json", "x-harlow-secret": secret },
           body: JSON.stringify({ text })
         });
-        showToast("Added for tonight's run!");
+        showToast("Queued for tonight's 3 AM build!");
         loadDashboard();
       } catch (err) {
         showToast("Error: " + err.message);
@@ -249,13 +219,14 @@
           return;
         }
         const data = await res.json();
+        renderBuilt(data.built || []);
         renderQueue(data.proposals || []);
         renderMemories(data.memories || []);
         renderSignals(data.pendingSignals || []);
         document.getElementById("statusText").textContent =
-          `${(data.proposals || []).length} proposal(s) waiting for your call`;
+          `${(data.built || []).length} built overnight • ${(data.proposals || []).length} decision(s) waiting`;
       } catch (err) {
-        document.getElementById("statusText").textContent = "Error loading queue: " + err.message;
+        document.getElementById("statusText").textContent = "Error loading briefing: " + err.message;
       }
     }
 
@@ -270,51 +241,61 @@
       list.innerHTML = signals.map(s => `<div class="memory-item" style="color:#c9d1d9;">• ${s}</div>`).join("");
     }
 
+    function renderBuilt(items) {
+      const container = document.getElementById("builtList");
+      if (!items.length) {
+        container.innerHTML = `<div class="card"><div class="rationale" style="margin:0;">Nothing new built yet—next autonomous build runs at 3:00 AM CST.</div></div>`;
+        return;
+      }
+      container.innerHTML = items.map(item => `
+        <div class="card built-card" id="card-${item.id}">
+          <div class="meta">
+            <span>${item.lane || "Built"} • ${(item.asset_type || "asset").replace("_", " ")}</span>
+            <span style="color:#3fb950;">● LIVE</span>
+          </div>
+          <div class="title">${item.title}</div>
+          <div class="rationale">${item.rationale}</div>
+          <div class="actions">
+            <a class="btn btn-primary" href="${item.live_url}" target="_blank" rel="noopener">Open Live Asset ↗</a>
+            <button class="btn btn-approve" onclick="submitAction('${item.id}', 'kept')">Keep</button>
+            <button class="btn btn-refine" onclick="submitRefine('${item.id}')">Give Feedback</button>
+            <button class="btn btn-reject" onclick="submitAction('${item.id}', 'trashed')">Trash</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
     function renderPlan(p) {
       if (Array.isArray(p.steps) && p.steps.length) {
         const bullets = p.steps.map(s => `<li>${s}</li>`).join("");
         const firstStepHtml = p.first_step
-          ? `<div class="first-step"><strong>First 5-min step:</strong> ${p.first_step}</div>`
+          ? `<div class="first-step"><strong>Next step if approved:</strong> ${p.first_step}</div>`
           : "";
-        return `
-          <div class="plan-box">
-            <div class="plan-label">The Plan</div>
-            <ul class="step-list">${bullets}</ul>
-            ${firstStepHtml}
-          </div>
-        `;
+        return `<div class="plan-box"><ul class="step-list">${bullets}</ul>${firstStepHtml}</div>`;
       }
-      // Fallback formatting for older cards still in queue
-      const cleaned = (p.draft_execution || "")
-        .replace(/\((\d+)\)\s*/g, "\n• ")
-        .trim();
-      return `
-        <div class="plan-box">
-          <div class="plan-label">The Plan</div>
-          <div class="fallback-text">${cleaned}</div>
-        </div>
-      `;
+      const cleaned = (p.draft_execution || "").replace(/\((\d+)\)\s*/g, "\n• ").trim();
+      return `<div class="plan-box"><div style="white-space:pre-wrap; font-size:0.9rem;">${cleaned}</div></div>`;
     }
 
     function renderQueue(proposals) {
       const container = document.getElementById("queueList");
       if (!proposals.length) {
-        container.innerHTML = `<div class="card"><div class="rationale" style="margin:0;">All caught up. Next run is at 3:00 AM CST.</div></div>`;
+        container.innerHTML = `<div class="card"><div class="rationale" style="margin:0;">No open decisions waiting on you.</div></div>`;
         return;
       }
       container.innerHTML = proposals.map(p => `
         <div class="card" id="card-${p.id}">
           <div class="meta">
-            <span>${p.lane || "Idea"}</span>
-            <span class="effort">Effort: ${p.effort_level || "Medium"}</span>
+            <span>${p.lane || "Decision"}</span>
+            <span style="color:var(--muted);">Effort: ${p.effort_level || "Medium"}</span>
           </div>
           <div class="title">${p.title}</div>
           <div class="rationale">${p.rationale}</div>
           ${renderPlan(p)}
           <div class="actions">
             <button class="btn btn-approve" onclick="submitAction('${p.id}', 'approved')">Approve</button>
-            <button class="btn btn-refine" onclick="submitRefine('${p.id}')">Refine</button>
-            <button class="btn btn-reject" onclick="submitAction('${p.id}', 'rejected')">Reject</button>
+            <button class="btn btn-refine" onclick="submitRefine('${p.id}')">Tweak</button>
+            <button class="btn btn-reject" onclick="submitAction('${p.id}', 'rejected')">Pass</button>
           </div>
         </div>
       `).join("");
@@ -326,27 +307,24 @@
     }
 
     async function submitRefine(id) {
-      const note = prompt("What would you tweak about this idea?");
+      const note = prompt("What feedback or tweak should HarlowAI remember?");
       if (!note) return;
-      await submitAction(id, "refined", note);
+      await submitAction(id, "feedback_given", note);
     }
 
     async function submitAction(id, action, note = "") {
       const secret = getSecret();
       const card = document.getElementById("card-" + id);
       if (card) card.style.opacity = "0.5";
-      showToast(`Saving ${action}...`);
+      showToast("Saving feedback...");
 
       try {
         await fetch(ACTION_URL, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-harlow-secret": secret
-          },
+          headers: { "Content-Type": "application/json", "x-harlow-secret": secret },
           body: JSON.stringify({ id, action, note })
         });
-        showToast(`Marked ${action.toUpperCase()}!`);
+        showToast("Saved & synced!");
         loadDashboard();
       } catch (err) {
         if (card) card.style.opacity = "1";
